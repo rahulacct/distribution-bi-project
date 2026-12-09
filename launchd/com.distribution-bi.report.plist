@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  launchd job: runs report.py every day at 7:00 AM.
+  Install: copy to ~/Library/LaunchAgents/ and load with launchctl (see README).
+-->
+<plist version="1.0">
+<dict>
+    <!-- Unique name for this job -->
+    <key>Label</key>
+    <string>com.distribution-bi.report</string>
+
+    <!-- The command to run: the project's Python running report.py -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/rahul/Desktop/distribution-bi-project/.venv/bin/python</string>
+        <string>/Users/rahul/Desktop/distribution-bi-project/report.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/rahul/Desktop/distribution-bi-project</string>
+
+    <!-- Every day at 07:00 local time. If the Mac is asleep then,
+         launchd runs the job as soon as it wakes up. -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>7</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- Save the script's printed output and errors for troubleshooting -->
+    <key>StandardOutPath</key>
+    <string>/Users/rahul/Desktop/distribution-bi-project/logs/launchd_stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/rahul/Desktop/distribution-bi-project/logs/launchd_stderr.log</string>
+</dict>
+</plist>
