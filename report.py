@@ -13,6 +13,7 @@ import csv
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 from google.cloud import bigquery
@@ -50,6 +51,9 @@ KEY_COLUMNS = {
     "vw_inventory_aging": ["dc_name"],
     "vw_product_margin": ["dc_name"],
 }
+
+# Run timestamps are written in US Eastern time, e.g. "2026-12-09 20:50:15 ET"
+EASTERN = ZoneInfo("America/New_York")
 
 MAX_DATA_AGE = timedelta(days=2)  # latest order must be newer than this
 
@@ -215,11 +219,11 @@ def reconcile_excel(path, controls):
 # ---------------------------------------------------------------------------
 # 4. Excel output
 # ---------------------------------------------------------------------------
-def summary_rows(run_time, stats, data, checks):
+def summary_rows(run_stamp, stats, data, checks):
     """Rows for the Summary sheet (reconciliation rows are added later)."""
     rows = [
-        {"section": "Run", "item": "Run timestamp (UTC)",
-         "value": f"{run_time:%Y-%m-%d %H:%M:%S}", "detail": ""},
+        {"section": "Run", "item": "Run timestamp (ET)",
+         "value": run_stamp, "detail": ""},
         {"section": "Run", "item": "Data source",
          "value": "Simulated data (Google thelook_ecommerce public dataset)",
          "detail": "Not real company data"},
@@ -345,11 +349,12 @@ def main():
                         help="Force a failed run to demo the failure alert")
     args = parser.parse_args()
 
-    run_time = datetime.now(timezone.utc)
+    # One Eastern-time stamp, reused everywhere a run time is written
+    run_stamp = f"{datetime.now(EASTERN):%Y-%m-%d %H:%M:%S} ET"
 
     # Start with a FAILED status; it only becomes SUCCESS if everything works.
     status = {col: "" for col in STATUS_COLUMNS}
-    status.update({"run_timestamp": f"{run_time:%Y-%m-%d %H:%M:%S}",
+    status.update({"run_timestamp": run_stamp,
                    "status": "FAILED"})
 
     try:
@@ -378,7 +383,7 @@ def main():
                              + "; ".join(c["check"] for c in failed))
 
         # Write Excel, then reconcile (a) raw vs view and (b) Excel vs BigQuery
-        write_report(REPORT_FILE, summary_rows(run_time, stats, data, checks), data)
+        write_report(REPORT_FILE, summary_rows(run_stamp, stats, data, checks), data)
         recon = reconcile_raw_vs_view(stats) + reconcile_excel(REPORT_FILE, controls)
         add_reconciliation_to_summary(REPORT_FILE, recon)
         for r in recon:

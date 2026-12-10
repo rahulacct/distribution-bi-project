@@ -102,7 +102,7 @@ Each run records its results on the **Summary** sheet of `distribution_report.xl
 
   | Column | Meaning |
   |---|---|
-  | `run_timestamp` | Run start time (UTC) |
+  | `run_timestamp` | Run start time in US Eastern time, e.g. `2026-12-09 20:50:15 ET` |
   | `status` | `SUCCESS` or `FAILED` |
   | `rows_*` | Row count per view |
   | `checks_passed` / `checks_failed` | Validation check results |
