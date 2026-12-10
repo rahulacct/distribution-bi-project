@@ -6,6 +6,10 @@ An automated daily reporting pipeline for a multi-site distribution network. It 
 > [`thelook_ecommerce`](https://console.cloud.google.com/marketplace/product/bigquery-public-data/thelook-ecommerce)
 > sample dataset. It is not real company data.
 
+![Power BI executive overview](screenshots/powerbi_executive_overview.png)
+
+*Power BI executive overview. Full dashboard: [PDF export](screenshots/distribution_operations_dashboard.pdf).*
+
 ---
 
 ## Business Problem
@@ -27,7 +31,7 @@ Without automation, this report has to be rebuilt by hand. That is slow and erro
 │ public dataset + │──▶│ pull · validate ·    │──▶│ OneDrive               │──▶│                      │
 │ 4 SQL views      │   │ reconcile · log      │   │ distribution_report    │   ├──────────────────────┤
 └──────────────────┘   └──────────────────────┘   │ refresh_status         │──▶│ Power Automate alert │
-                         ▲ launchd, 7:00 AM daily └────────────────────────┘   │ on FAILED status     │
+                         ▲ launchd, 7:00 AM daily └────────────────────────┘   │ success/fail (Gmail) │
                                                                                └──────────────────────┘
 ```
 
@@ -35,7 +39,7 @@ Without automation, this report has to be rebuilt by hand. That is slow and erro
 2. **Python:** [`report.py`](report.py) pulls the views, runs data quality checks and reconciliations, and writes formatted Excel files.
 3. **Excel / OneDrive:** the outputs are saved to a synced OneDrive folder. Every sheet is a **named Excel table**, so downstream tools can find the data reliably.
 4. **Power BI:** connects to `distribution_report.xlsx` in OneDrive for the dashboard.
-5. **Power Automate:** reads the `RefreshStatus` table in `refresh_status.xlsx` and sends an alert when a run fails.
+5. **Power Automate:** reads the `RefreshStatus` table in `refresh_status.xlsx` at 7:30 AM and sends a success or failure email (see [Monitoring and Alerts](#monitoring-and-alerts)).
 6. **launchd:** the built-in macOS scheduler runs the pipeline every day at 7:00 AM.
 
 ## Repository Contents
@@ -152,20 +156,21 @@ If the Mac is asleep at 7:00, the job runs when it wakes. If the Mac is shut dow
 
 ## Power BI Dashboard
 
-_Coming soon._
+The dashboard connects to `distribution_report.xlsx` in OneDrive. It shows KPI cards (net revenue, gross margin %, return rate, items shipped, sell-through %), net revenue by month, and net revenue and gross margin % by distribution center. The screenshot is at the top of this page.
 
-<!-- Add screenshots to screenshots/ and link them here, e.g.:
-![Dashboard overview](screenshots/powerbi_overview.png)
--->
+- [Full dashboard (PDF export)](screenshots/distribution_operations_dashboard.pdf)
 
-## Power Automate Alerts
+## Monitoring and Alerts
 
-_Coming soon._
+A scheduled **Power Automate** flow runs every day at **7:30 AM**, 30 minutes after the 7:00 AM refresh:
 
-<!-- Add screenshots to screenshots/ and link them here, e.g.:
-![Failure alert flow](screenshots/power_automate_flow.png)
-![Alert email](screenshots/power_automate_alert.png)
--->
+1. It reads the `RefreshStatus` table from `refresh_status.xlsx` in OneDrive (Excel Online connector).
+2. It checks the `status` column.
+3. It sends a **Gmail** alert: a success email or a failure email. Each email includes the **run time**, **checks passed** and **reconciliation result**. The failure email also includes the error message.
+
+To test the failure path, run `report.py --simulate-failure` before the flow runs.
+
+> **Note:** Don't keep the output files open in Excel Online. An open browser session can save its own copy and overwrite the file synced from the Mac.
 
 ## Tech Stack
 
